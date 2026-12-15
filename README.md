@@ -2,13 +2,25 @@
 
 **Tideworks is a playable proof of concept for [BootHush](https://github.com/segaboy/boothush).** It asks what happens when parts from a whole shelf of retro consoles share one motherboard.
 
+## The Vault
+
+Double-click **Play-Vault.cmd** for a standalone first-person level. Find the gold key in the archive, open the locked gate and get out. Three hostile ClasSICK computers guard the rooms. Fight them or run past. Watch the steps on the far side of the gate. The guard on the landing has the high ground.
+
+![The Vault entrance, with a Chip Shipley guard in front of the locked gate](docs/vault.png)
+
+Move with **WASD**, hold **right mouse** and drag to look around, and **left-click** to fire. Aim up and down as well as sideways. Release and reposition the mouse at the edge of the screen. You can look around safely before your first action.
+
+For keyboard play, turn with **Left / Right**, aim with **I / K**, level the view with **J** and fire with **F** or **left Ctrl**. Walk over the key to collect it. Press **E** near the gate and again at the exit. **R** replays the level. **F2** hides the hardware panel.
+
+## The three-stage campaign
+
 Take the first pump in Turbine. The 3DO checks whether you're standing on the switch. A Genesis passes the request to an NES, which remembers the order of the pumps. A Game Boy starts charging the sentry. As the plant comes to life, a Game Gear speeds up the impellers. A Super Nintendo cartridge processor projects their blades and a PlayStation GPU draws them. You can watch the chips respond as you play.
 
 ![Turbine with active steam vents, the 4:3 game and the hardware panel](docs/turbine.png)
 
 [Watch 16 seconds of gameplay with sound](https://github.com/segaboy/Tideworks/raw/refs/heads/main/docs/gameplay.mp4) · [Hardware tests](docs/workers.md) · [Soundtrack](docs/music.md) · [Run measurements](docs/qualification.md)
 
-## Play on Windows
+### Play the campaign on Windows
 
 In the extracted game folder, double-click **Play-Tideworks.cmd**. Keep all the `Play-*.cmd` files beside the game. For a single file you can put in Downloads or on your desktop, use **Start-Turbine.cmd** or another `Start-*.cmd` shortcut generated for this PC. Each shortcut opens its installed copy even if an old launcher is in Downloads.
 
@@ -77,7 +89,7 @@ All 16 start at boot. Some wait until their stage. The GPU is a separate graphic
 
 ## Build from source
 
-**Dependency status.** This source release requires a separate BootHush development checkout with the v10 lock, generated JSON and board monitor. The tested local BootHush revision is `b010d28`. Its changes have not been pushed upstream. A stock public checkout may lack these features. This repository contains the game source and its editable assets. It does not bundle BootHush, firmware or commercial game data.
+**Dependency status.** This source release requires a separate BootHush development checkout with the v10 lock, generated JSON, board monitor and `--look-controls` for The Vault. The tested local BootHush revision is `92a0d14`. Its changes have not been pushed upstream. A stock public checkout may lack these features. This repository contains the game source and its editable assets. It does not bundle BootHush, firmware or commercial game data.
 
 Use 64-bit Windows, Python 3.11 or later, CMake 3.21 or later, Ninja and LLVM-MinGW with Clang, Clang++ and ld.lld on PATH. Start in the Tideworks checkout. Set `BOOTHUSH_ROOT` if the checkouts are not siblings. Set `BOOTHUSH_ARM_LLVM_BIN` if the cross compiler is elsewhere.
 
@@ -91,7 +103,7 @@ python -B scripts/package_windows.py out/Release out/Tideworks-Windows
 python -B scripts/make_shortcuts.py out/Tideworks-Windows out/Shortcuts
 ```
 
-Use fresh output names. The second script collects only the runtime files, input replays, notices and matching game source for local use. The last command makes four shortcuts outside the portable ZIP. Run it again with the new installation path and a fresh output folder if you move the game. Pass `--check` to a shortcut to verify its path without opening a window.
+Use fresh output names. The second script collects only the runtime files, input replays, notices and matching game source for local use. The last command makes five shortcuts outside the portable ZIP, including **Start-Vault.cmd**. Run it again with the new installation path and a fresh output folder if you move the game. Pass `--check` to a shortcut to verify its path without opening a window.
 
 The [artwork](art/README.md) includes two ClasSICK designs. No external WAD or private asset checkout is needed.
 
@@ -110,7 +122,7 @@ The first two commands run BootHush and game tests, including invisible Windows 
 
 The board models selected instructions, buses and device functions. It has 222 registered backends across 254 instances. The campaign demonstrates a smaller subset. The 30 Hz display and 15 Hz simulation are modeled rates. A busy host can play more slowly. This is an original game with selected GPL Quake routines, a constrained BSP29 format and a small rules interpreter.
 
-The next priorities are improving live pacing, adding longer campaigns with checkpoints and qualifying additional processors with a visible job and a test that fails when the processor is missing. The long-term goal is to give every usable part on the board meaningful work.
+The Vault is the starting point for more first-person exploration, vertical encounters and connected rooms with ClasSICK artwork. The long-term goal is to give every usable part on the board meaningful work.
 
 ## Credits and license
 

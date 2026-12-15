@@ -52,6 +52,11 @@ static void build_index(void)
 }
 
 static int cx,cy,eye,c,s;
+#ifdef TIDEWORKS_CAMPAIGN
+static int tilt,pcos,psin;
+#else
+#define tilt 0
+#endif
 static unsigned packets,visible;
 typedef struct { int x,y,d,u,v; } Point;
 typedef struct { unsigned xy,uv; } Projected;
@@ -107,8 +112,27 @@ static int clip(Point *out,const Point *in,int n,int plane)
     return count;
 }
 
+/* Emit quads directly in GP0 strip order. Most deck and wall segments
+ * need no clipping, so avoid staging and reloading a projected array. */
+static inline void corner(const Point *a,unsigned tag)
+{
+    int scale=INV[a->d]*10;
+    int x=160+((a->x*scale+32768)>>16);
+    int y=104+((a->y*scale+32768)>>16);
+    GP0=((unsigned)x&65535) | ((unsigned)y<<16);
+    GP0=((a->u+2)>>2) | (((a->v+2)>>2)<<8) | tag;
+}
+
 static void polygon(Point *in,unsigned page,unsigned light,unsigned clut)
 {
+#ifdef TIDEWORKS_CAMPAIGN
+    /* Rotate before clipping, with the same rounding on every shared edge. */
+    if (tilt) for (int j=0;j<4;j++) {
+        int d=in[j].d,y=in[j].y;
+        in[j].d=(d*pcos-y*psin+128)>>8;
+        in[j].y=(y*pcos+d*psin+128)>>8;
+    }
+#endif
     int some=0,all=31;
     for (int j=0;j<4;j++) {
         int d=in[j].d,x=in[j].x,y=in[j].y;
@@ -125,6 +149,13 @@ static void polygon(Point *in,unsigned page,unsigned light,unsigned clut)
         if (n<3) return;
         Point *swap=in; in=out; out=swap;
     }
+    if (n==4) {
+        GP0=0x2c000000 | light;
+        corner(in,clut<<22); corner(in+1,page<<16);
+        corner(in+3,0); corner(in+2,0);
+        ++packets;
+        return;
+    }
     Projected p[12];
     for (int i=0;i<n;i++) {
         const Point *a=&in[i];
@@ -134,16 +165,8 @@ static void polygon(Point *in,unsigned page,unsigned light,unsigned clut)
         p[i].xy=((unsigned)x&65535) | ((unsigned)y<<16);
         p[i].uv=((a->u+2)>>2) | (((a->v+2)>>2)<<8);
     }
-    /* Cyclic perimeter -> PS1 triangle strip. Split clipped polygons
-     * into fans, using a single nine-word packet for ordinary quads. */
-    if (n==4) {
-        GP0=0x2c000000 | light;
-        GP0=p[0].xy; GP0=p[0].uv | (clut<<22);
-        GP0=p[1].xy; GP0=p[1].uv | (page<<16);
-        GP0=p[3].xy; GP0=p[3].uv;
-        GP0=p[2].xy; GP0=p[2].uv;
-        ++packets;
-    } else for (int i=1;i+1<n;i++) {
+    /* Split other clipped polygons into a triangle fan. */
+    for (int i=1;i+1<n;i++) {
         GP0=0x24000000 | light;
         GP0=p[0].xy; GP0=p[0].uv | (clut<<22);
         GP0=p[i].xy; GP0=p[i].uv | (page<<16);
@@ -161,7 +184,7 @@ static unsigned tint(int level)
 static void deck(const Surface *a,int x,int y,int d)
 {
     int z=a->dist;
-    if (d+184<(mag(eye-z)*3>>1) || (a->side ? eye>=z : eye<=z)) return;
+    if ((!tilt && d+184<(mag(eye-z)*3>>1)) || (a->side ? eye>=z : eye<=z)) return;
     ++visible;
     unsigned light=tint((a->side ? 121 : 139)-(d>>4));
     unsigned page=0x90+a->material;
@@ -226,10 +249,10 @@ static void wall(const Surface *a,int along,int d)
         setup(&l,x,y,0,0,0);
         setup(&r,x+dx,y+dy,0,0,0);
         int far=l.d>r.d ? l.d : r.d;
-        if (far<32 || (l.x>l.d && r.x>r.d) || (l.x < -l.d && r.x < -r.d)) continue;
+        if (!tilt && (far<32 || (l.x>l.d && r.x>r.d) || (l.x < -l.d && r.x < -r.d))) continue;
         for (int bottom=a->v0;bottom<a->v1;bottom+=height) {
             int top=bottom+height<a->v1 ? bottom+height : a->v1;
-            if (eye-top>far || bottom-eye>far) continue;
+            if (!tilt && (eye-top>far || bottom-eye>far)) continue;
             int v0=vs ? ((a->v1-top)*vs+32768)>>16 : 512-top;
             int v1=vs ? ((a->v1-bottom)*vs+32768)>>16 : 512-bottom;
             p[0]=(Point){l.x,eye-top,l.d,left,v0};
@@ -246,7 +269,7 @@ static void sprite(int x,int y,int id,int size,int z,int flash)
     Point p[12];
     setup(&p[0],x,y,z,0,0);
     int d=p[0].d, left=p[0].x-size/2;
-    if (d<40 || left>d || left+size < -d) return;
+    if (!tilt && (d<40 || left>d || left+size < -d)) return;
     for (int i=0;i<4;i++) {
         int right=i==1 || i==2;
         p[i].d=d;
@@ -282,6 +305,10 @@ static void draw(void)
     cx=JOB->view_x; cy=JOB->view_y; eye=JOB->view_z+112;
     int yaw=JOB->view_yaw;
     c=SINE[(yaw+64)&255]; s=SINE[yaw];
+#ifdef TIDEWORKS_CAMPAIGN
+    tilt=JOB->view_pitch;
+    pcos=SINE[(tilt+64)&255]; psin=SINE[tilt&255];
+#endif
     unsigned mask=JOB->leaves,considered=0;
     visible=packets=0;
     GP0=0x021b130b; GP0=0; GP0=(208<<16)|320;
@@ -299,7 +326,8 @@ static void draw(void)
             ++considered;
             int dx=256*x+128-cx,dy=256*y+128-cy;
             int d=(dx*c+dy*s)>>8;
-            if (d < -184 || d+264<mag((dy*c-dx*s)>>8)) continue;
+            int margin=tilt ? 264 : 0;
+            if (d < -184-margin || d+264+margin<mag((dy*c-dx*s)>>8)) continue;
             deck(cell->floor,x*256,y*256,d);
             deck(cell->roof,x*256,y*256,d);
             for (int k=0;k<4;k++) if (cell->wall[k])
@@ -312,12 +340,26 @@ static void draw(void)
                 if (y==11 && x==12 && cy<12*256-1) rotor(12*256+128,12*256-1,1,256);
                 if (P->hunter_hp && x==P->hunter_x>>8 && y==P->hunter_y>>8)
                     sprite(P->hunter_x,P->hunter_y,7,193,220,P->hunter_flash);
+            } else if (P->stage==VAULT) {
+                deck_z=cell->floor->dist;
+                if (P->hunter_hp && x==P->hunter_x>>8 && y==P->hunter_y>>8)
+                    sprite(P->hunter_x,P->hunter_y,7,224,120+deck_z,P->hunter_flash);
+                if (P->guard_hp && x==GUARD_X>>8 && y==GUARD_Y>>8)
+                    sprite(GUARD_X,GUARD_Y,7,224,GUARD_Z,P->guard_flash || P->charge>=39);
+                if (!P->key && x==keyx>>8 && y==keyy>>8)
+                    sprite(keyx,keyy,8,166,106+((SINE[(P->ticks*6)&255]*12)>>8),0);
+                if (P->enemy_hp && x==ex>>8 && y==ey>>8)
+                    sprite(ex,ey,7,224,120+deck_z,P->enemy_flash);
             } else
 #endif
             if (!P->key && x==keyx>>8 && y==keyy>>8) sprite(keyx,keyy,8,160,90,0);
             if (!P->med && P->hp<100 && x==medx>>8 && y==medy>>8)
                 sprite(medx,medy,9,136,68+deck_z,0);
-            if (P->enemy_hp && x==ex>>8 && y==ey>>8)
+            if (P->enemy_hp && x==ex>>8 && y==ey>>8
+#ifdef TIDEWORKS_CAMPAIGN
+                && P->stage!=VAULT
+#endif
+               )
                 sprite(ex,ey,7,238,122,P->enemy_flash);
         }
     }

@@ -74,6 +74,9 @@ static void pose(void)
     JOB->view_x=player.x; JOB->view_y=player.y;
     JOB->view_z=player.z; JOB->view_yaw=player.yaw;
     JOB->monster_x=player.enemy_x; JOB->monster_y=player.enemy_y;
+#ifdef TIDEWORKS_CAMPAIGN
+    JOB->view_pitch=player.pitch;
+#endif
 }
 
 static void halfway(void)
@@ -86,6 +89,9 @@ static void halfway(void)
     JOB->view_yaw=(JOB->view_yaw+delta/2)&255;
     JOB->monster_x=(JOB->monster_x+player.enemy_x)>>1;
     JOB->monster_y=(JOB->monster_y+player.enemy_y)>>1;
+#ifdef TIDEWORKS_CAMPAIGN
+    JOB->view_pitch=(JOB->view_pitch+player.pitch)/2;
+#endif
 }
 #else
 static void rect(int x,int y,int w,int h,uint32_t color)
@@ -376,8 +382,8 @@ void boot(void)
 {
 #ifdef TIDEWORKS_CAMPAIGN
     uint32_t start_stage=STAGE_NUMBER;
-    player.stage=start_stage<=2 ? start_stage : 0;
-    *(volatile uint8_t *)(ARM60_GENESIS_RAM_BASE+0x600)=2*player.stage;
+    player.stage=start_stage<=VAULT ? start_stage : 0;
+    *(volatile uint8_t *)(ARM60_GENESIS_RAM_BASE+0x600)=player.stage==VAULT ? 0 : 2*player.stage;
 #endif
     enter_world();
     uint32_t frame=0, due=0;
@@ -399,11 +405,11 @@ void boot(void)
             /* Wait for a fresh E, so holding Use on an exit leaves
              * the score card up. Stop issuing jobs while replacing data.
              * Three polls are reserved for the level change. */
-            if (won && (keys & ~player.last_keys & 64) && !(keys&256)) {
+            if (won && player.stage!=VAULT && (keys & ~player.last_keys & 64) && !(keys&256)) {
                 uint32_t start=PORT(ARM60_TIMER_US);
                 if (!player.stage) player.first_ticks=player.ticks;
-                if (player.stage==2) player.first_ticks=0;
-                player.stage=player.stage==2 ? 0 : player.stage+1;
+                if (player.stage>=2) player.first_ticks=0;
+                player.stage=player.stage>=2 ? 0 : player.stage+1;
                 *(volatile uint8_t *)(ARM60_GENESIS_RAM_BASE+0x600)=2*player.stage;
                 enter_world();
                 player.last_keys=keys;
@@ -431,7 +437,7 @@ void boot(void)
         unsigned cue=player.door;
 #ifdef TIDEWORKS_CAMPAIGN
         if (player.stage==2) cue=player.pumps!=0;
-        cue+=2*player.stage;
+        if (player.stage!=VAULT) cue+=2*player.stage;
 #endif
         *(volatile uint8_t *)(ARM60_GENESIS_RAM_BASE+0x600)=cue;
         render();

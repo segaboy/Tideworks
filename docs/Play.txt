@@ -7,10 +7,18 @@ For Downloads or the desktop, copy a Start-*.cmd shortcut generated for
 this installation or make a Windows shortcut to the Play-*.cmd file.
 If you move the game folder, create new shortcuts.
 
+THE VAULT     Double-click Play-Vault.cmd for a standalone key hunt.
+              WASD moves. Hold right mouse and drag to look around.
+              Release and reposition at the screen edge. Left-click
+              fires. Aim up and down with I and K, level with J.
+              Walk over the gold key. Use E at the gate and the exit.
+              You can leave enemies alive. R replays after a clear.
+
+Shared keys and campaign controls
 W A S D       Move and strafe
-Left / Right  Turn, or drag horizontally with the left mouse button
+Left / Right  Turn. The campaign also supports left mouse drag.
 Space         Jump while moving. Release before the next jump.
-E             Use a gate, pump or exit. Press again on a clear screen.
+E             Use a gate, pump or exit. Press again to advance the campaign.
 F / Left Ctrl Fire. Hold to keep firing.
 R             Restart the current stage
 F2            Show or hide the hardware panel

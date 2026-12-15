@@ -5,7 +5,7 @@ sources in [src](../src). Building the game needs neither a WAD nor an
 external artwork repository. The game loads its own indexed images on
 the ARM60, which uploads them to the PlayStation GPU.
 
-## Two ClasSICK cameos
+## ClasSICK artwork
 
 Copyright (C) 2026 Dean Howell and contributing authors.
 
@@ -20,7 +20,7 @@ The grant is recorded in `ClasSICK-Assets/COPYRIGHT.md` at revision
 
 SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-or-later
 
-| Source | Role in The Sluice | SHA-256 of original PNG |
+| Source | Editable asset | SHA-256 of original PNG |
 | --- | --- | --- |
 | AST-0002, ClasSICK monitor emblem | [monitor.pbm](monitor.pbm), 9 × 11 | `b8e54d94474acc0c71b6f1fa3686ef8b7593c61037a5fc963c8476f7fa9d6e38` |
 | AST-0038, Chip Shipley | [chip-shipley.ppm](chip-shipley.ppm), 24 × 24 | `43054c77e61274dae995f2e4f0ba7f307d9ac7e09afa4e299f825a484b3ef42c` |
@@ -62,6 +62,10 @@ The remaining art is generated under GPL-2.0-only.
 * [Turbine](../src/turbine_art.py) uses copper risers, flooded viewing
   ports, lacquered diving bells and rotating impellers. Five floor
   pages mark the three pumps, steam vents and pressure regulator.
+* [The Vault](../src/vault_art.py) puts Chip Shipley on the screens of
+  hostile computers. The monitor emblem appears on terminals and on
+  the [pulse emitter](../src/vault_emitter.h). The archive walls,
+  gold gate and machine housings are original to this level.
 
 Each stage has a 1,024-byte RGBX palette and ten 64 × 64 indexed pages.
 The three sprite pages use zero for transparent pixels. Floor controls

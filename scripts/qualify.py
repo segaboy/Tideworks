@@ -29,6 +29,7 @@ def qualify(package, emulator_build, sweep=False):
         run(f"tests/{test}.py", exe)
     run("tests/tideworks_window.py", hidden)
     run("tests/test_launchers.py", package, hidden)
+    run("tests/test_vault.py", package)
     with TemporaryDirectory(dir=env.get("BOOTHUSH_TEST_TMP")) as directory:
         root = Path(directory)
         run("tests/test_music.py", package, root/"music", *(["--sweep"] if sweep else []))

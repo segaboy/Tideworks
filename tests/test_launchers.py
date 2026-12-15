@@ -28,7 +28,7 @@ def check(pkg, hidden):
         downloads.mkdir()
         # A previous download must never intercept a copied shortcut.
         (downloads / "Play-Tideworks.cmd").write_text("@exit /b 77\n", encoding="ascii")
-        for stage, index in (("Tideworks", 0), ("Sluice", 0), ("Relay", 1), ("Turbine", 2)):
+        for stage, index in (("Tideworks", 0), ("Sluice", 0), ("Relay", 1), ("Turbine", 2), ("Vault", 3)):
             shortcut = downloads / f"Start-{stage} (1).cmd"
             shutil.copyfile(shortcuts / f"Start-{stage}.cmd", shortcut)
             assert run_cmd(shortcut, downloads, "--check").returncode == 0
@@ -40,6 +40,7 @@ def check(pkg, hidden):
                 assert result["status"] == "window_closed"
                 assert result["play"]["input"] == "hidden_test_messages"
                 assert result["play"]["submitted_samples"] == 0
+                assert result["input_accounting"].get("look_controls", False) == (index == 3)
                 patches = result.get("applied_overlays", [])
                 if index:
                     from hashlib import sha256

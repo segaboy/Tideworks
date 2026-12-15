@@ -56,7 +56,16 @@ void play_init(PlayState *s)
     s->transfers=s->pad_notice=0;
     s->pumps=s->pressure=s->steam=s->rotor=0;
     s->hunter_hp=s->hunter_x=s->hunter_y=s->hunter_flash=0;
-    if (s->stage==2) {
+    s->pitch=s->hit_marker=s->guard_flash=s->guard_hp=0;
+    s->alerted=0;
+    if (s->stage==VAULT) {
+        s->enemy_hp=3;
+        s->hunter_x=11*256+128;
+        s->hunter_y=8*256+128;
+        s->hunter_hp=4;
+        s->guard_hp=4;
+        s->charge=sentry_charge(0);
+    } else if (s->stage==2) {
         s->enemy_hp=4;
         turbine_reset(s);
         if (map_error) return;
@@ -243,6 +252,61 @@ static void strike(PlayState *s)
     s->hurt=15;
 }
 
+/* Match the ST018's camera rotation before testing the reticle against
+ * each hovering sprite. A distant target gets a small angular tolerance. */
+static int aimed(const PlayState *s, int dx, int dy, int z, int c, int sn)
+{
+    int d=(dx*c+dy*sn)>>8;
+    int side=(dy*c-dx*sn)>>8;
+    int down=s->z+112-z;
+    int cp=play_cos(s->pitch), sp=play_sin(s->pitch);
+    int depth=(cp*d-sp*down)>>8;
+    int vertical=(cp*down+sp*d)>>8;
+    int radius=85+(depth>>5);
+    return depth>=40 && magnitude(side)<=radius && magnitude(vertical)<=radius;
+}
+
+static void pursue(PlayState *s,int *x,int *y,int hp)
+{
+    if (!hp || trace(s,*x-s->x,*y-s->y)) return;
+    if (close_to(s,*x,*y,155)) strike(s);
+    else slide(s,x,y,chase_step(s->x-*x),chase_step(s->y-*y));
+}
+
+static void vault_step(PlayState *s,int c,int sn,int pulse)
+{
+    if (s->hunter_flash) --s->hunter_flash;
+    if (s->guard_flash) --s->guard_flash;
+    if (s->hit_marker) --s->hit_marker;
+    if (pulse) {
+        int nearest=0x7fffffff;
+        int *hit=0, *flash=0;
+        for (int n=0;n<3;n++) {
+            int *hp=n==0 ? &s->enemy_hp : n==1 ? &s->hunter_hp : &s->guard_hp;
+            if (!*hp) continue;
+            int x=n==0 ? s->enemy_x : n==1 ? s->hunter_x : GUARD_X;
+            int y=n==0 ? s->enemy_y : n==1 ? s->hunter_y : GUARD_Y;
+            int dx=x-s->x,dy=y-s->y,dist=dx*dx+dy*dy;
+            int z=n==2 ? GUARD_Z : 120+floor_height(x,y);
+            if (dist>=nearest || !aimed(s,dx,dy,z,c,sn) || trace(s,dx,dy)) continue;
+            nearest=dist; hit=hp;
+            flash=n==0 ? &s->enemy_flash : n==1 ? &s->hunter_flash : &s->guard_flash;
+        }
+        if (hit) {
+            ++s->pulse_hits;
+            *flash=3;
+            s->hit_marker=3;
+            if (--*hit==0) { ++s->kills; s->hit_marker=6; }
+        }
+    }
+    if (s->alerted) pursue(s,&s->enemy_x,&s->enemy_y,s->enemy_hp);
+    if (s->door) pursue(s,&s->hunter_x,&s->hunter_y,s->hunter_hp);
+    int tracking=s->door && s->guard_hp && !trace(s,GUARD_X-s->x,GUARD_Y-s->y);
+    s->charge=sentry_charge(tracking ? 2 : 1);
+    if (s->charge==45) { strike(s); ++s->shots; }
+    ++s->transfers;
+}
+
 /* The intake gun tracks only once A supplies power. A mobile custodian
  * breaks free at C. It can pursue around the pressure gallery, but the
  * impeller lip keeps it on the upper deck. */
@@ -334,6 +398,18 @@ void play_step(PlayState *s, uint32_t keys)
     if (s->locked) --s->locked;
 
     s->yaw = (s->yaw + 4 * (!!(keys & TURN_R) - !!(keys & TURN_L))) & 255;
+#ifdef TIDEWORKS_CAMPAIGN
+    /* Two signed relative axes, one revolution per 256 units. */
+    s->yaw=(s->yaw+(int8_t)(keys>>16))&255;
+    if (s->stage==VAULT) {
+        if (keys & (FORWARD|BACK|LEFT|RIGHT|PULSE|USE|JUMP)) s->alerted=1;
+        s->pitch+=(int8_t)(keys>>24);
+        s->pitch += 2 * (!!(keys & 1024) - !!(keys & 2048));
+        if (s->pitch>28) s->pitch=28;
+        if (s->pitch< -28) s->pitch=-28;
+        if (keys&4096) s->pitch=0;
+    }
+#endif
     int c = play_cos(s->yaw), sn = play_sin(s->yaw);
     int forward = !!(keys & FORWARD) - !!(keys & BACK);
     int right = !!(keys & RIGHT) - !!(keys & LEFT);
@@ -365,14 +441,18 @@ void play_step(PlayState *s, uint32_t keys)
         turbine_step(s,c,sn,pulse,pressed&USE);
         return;
     }
-#endif
-    if (s->enemy_hp) skimmer(s, c, sn, pulse);
-#ifdef TIDEWORKS_CAMPAIGN
-    if (s->stage) {
-        int tracking=s->enemy_hp && s->door && !trace(s,s->enemy_x-s->x,s->enemy_y-s->y);
-        relay_tick(s,tracking);
-        if (map_error) return;
+    if (s->stage==VAULT) {
+        vault_step(s,c,sn,pulse);
+    } else {
+        if (s->enemy_hp) skimmer(s, c, sn, pulse);
+        if (s->stage==1) {
+            int tracking=s->enemy_hp && s->door && !trace(s,s->enemy_x-s->x,s->enemy_y-s->y);
+            relay_tick(s,tracking);
+        }
     }
+    if (map_error) return;
+#else
+    if (s->enemy_hp) skimmer(s, c, sn, pulse);
 #endif
     if ((keys & USE) && s->hp) {
         int tile = trace(s, c + c / 4, sn + sn / 4);

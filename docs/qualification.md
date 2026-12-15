@@ -21,7 +21,43 @@ BootHush `b010d28d6e3d61be586a25ec43efc7354a0d8f96`. The board generator
 validated the original contract and all 254 ledger entries. Both use lock
 `19e550bd61975f976b59750e822ac9e2ff08c5bf6cbe1c2a3c5fb5935698c129`.
 
-## Reproduce the comparison
+## The Vault and performance update
+
+The standalone map uses the same board. The local BootHush build
+`92a0d143b9c5880c7f0ea1546b0a7002e52166f5` passed 33 of 33 guest-only
+CTest targets. The six Vault replays check signed mouse input at spawn,
+misses above a target, hits after leveling the view, restart, a locked
+gate blocking shots, and a complete run. The last one cleared all three
+guards in 480 frames with no late render jobs. A separate run cleared
+the original three stages and verified 1,627,290 samples across 36 stems.
+
+Keep the earlier Windows build (Tideworks `206eb96`, BootHush `b010d28`)
+in `out/Tideworks-Windows`. Build the new game in `out/Release`, then run
+these commands from the repository root.
+
+```powershell
+python -B tests/test_vault.py out/Release
+python -B scripts/benchmark.py out/Tideworks-Windows out/Release --repeats 4
+```
+
+The benchmark alternates the order of three configurations. Each runs
+the same 6.2 guest seconds of Turbine with activity accounting enabled,
+182 frame publications, 90 control reads and no late jobs.
+
+| Configuration | Median elapsed time | Guest instructions | Peak modeled frame time |
+| --- | ---: | ---: | ---: |
+| Previous emulator and game | 6.977 s | 72,437,058 | 19.678 ms |
+| Updated emulator, previous game | 5.890 s | 72,437,058 | 19.678 ms |
+| Updated emulator and game | 5.640 s | 70,846,197 | 18.732 ms |
+
+The updated scheduler and GPU preserved the previous game's stream and
+activity reports byte for byte. The revised guest renderer also reduced
+the instruction count. All 12 runs ended with the same 188 bytes of
+gameplay state. The combined update cut median elapsed time by 19.2%
+on this Windows host. This headless measurement excludes live window
+painting and sound-device output. It does not predict interactive FPS.
+
+## Reproduce the earlier campaign comparison
 
 Follow the commands in the [README](../README.md) from a fresh checkout.
 The full BootHush suite can also use `BOOTHUSH_CLASSICK_LIVE_ROM` and

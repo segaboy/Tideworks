@@ -108,7 +108,8 @@ int interaction(const PlayState *s, int touch, int tile)
     globals[29]=s->door ? TRUE_F : 0;
     globals[30]=s->kills ? TRUE_F : 0;
 #ifdef TIDEWORKS_CAMPAIGN
-    if (s->stage && s->circuits!=3) globals[30]=0;
+    if (s->stage==1 && s->circuits!=3) globals[30]=0;
+    if (s->stage==VAULT) globals[30]=TRUE_F; /* The keyed gate is the only lock. */
 #endif
     globals[31]=touch ? TRUE_F : 0;
     globals[32]=tile==4 ? TRUE_F : 0;

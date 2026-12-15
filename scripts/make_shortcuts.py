@@ -13,8 +13,11 @@ def make_shortcuts(install, destination):
     # Keep the absolute path out of the portable ZIP and the source archive.
     game = str(install).replace("%", "%%")
     destination.mkdir(parents=True)
-    for title, stage in (("Tideworks", ""), ("Sluice", "sluice"),
-                         ("Relay", "relay"), ("Turbine", "turbine")):
+    stages = [("Tideworks", ""), ("Sluice", "sluice"),
+              ("Relay", "relay"), ("Turbine", "turbine")]
+    if (install / "Play-Vault.cmd").is_file():
+        stages.append(("Vault", "vault"))
+    for title, stage in stages:
         path = destination / f"Start-{title}.cmd"
         with path.open("x", encoding="oem", newline="\r\n") as stream:
             stream.write(fr"""@echo off

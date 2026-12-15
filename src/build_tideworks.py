@@ -149,6 +149,16 @@ def build(directory, wad=None, music=True, ensemble=False, *, three_d=False, gpu
         image = image.ljust(0x120000, bytes(1)) + textures
         image = image.ljust(0x130000, bytes(1)) + pads + "".join(TURBINE).encode("ascii")
         image = image.ljust(0x13fffc, bytes(1)) + struct.pack("<I", len(world)) + world
+        from vault_map import VAULT, VAULT_ROUTE, vault_bsp
+        from vault_art import build_vault_assets
+        world, textures = vault_bsp(), build_vault_assets()
+        if len(world)>65536 or len(textures)!=41984:
+            raise ValueError("invalid Vault page layout")
+        (directory / "vault.bsp").write_bytes(world)
+        image = image.ljust(0x1a0000, bytes(1)) + textures
+        image = image.ljust(0x1b8000, bytes(1)) + "".join(VAULT).encode("ascii")
+        image = image.ljust(0x1bfffc, bytes(1)) + struct.pack("<I", len(world)) + world
+        write_json(directory / "vault.json", schedule(VAULT_ROUTE, START_3D))
     (directory / "tideworks.arm").write_bytes(image)
     manifest = dict(schema_version="boothush.guest_images.v1", board_id=board["board_id"],
                     board_lock_sha256=board["lock_sha256"],
@@ -202,7 +212,7 @@ def package(directory, boothush, wad=None, *, three_d=False, gpu=False, campaign
     if campaign:
         shutil.copyfile(HERE / "dashboard.json", directory / "dashboard.json")
         panel = "--dashboard --dashboard-labels dashboard.json "
-        for title in ["Sluice", "Relay", "Turbine"]:
+        for title in ["Sluice", "Relay", "Turbine", "Vault"]:
             with (directory / f"Play-{title}.cmd").open("x", encoding="ascii", newline="\r\n") as f:
                 f.write(f'@echo off\nif not exist "%~dp0Play-Tideworks.cmd" (\n'
                         '  echo Extract the entire Tideworks folder before launching.\n'
@@ -218,8 +228,11 @@ if not exist "{images.name}" goto missing
 set "stage="
 if /i "%~1"=="relay" set "stage=--overlay 3do.dram_2m:0x1013c:01000000"
 if /i "%~1"=="turbine" set "stage=--overlay 3do.dram_2m:0x1013c:02000000"
-echo Tideworks    /    {"The Sluice  -  Relay  -  Turbine" if campaign else "The Sluice"}
-echo Click to focus. WASD moves, arrows or a horizontal left drag turn.
+if /i "%~1"=="vault" set "stage=--overlay 3do.dram_2m:0x1013c:03000000 --look-controls"
+echo Tideworks    /    {"The Sluice  -  Relay  -  Turbine  /  The Vault" if campaign else "The Sluice"}
+if /i "%~1"=="vault" echo Hold right mouse to look and left-click to fire. I/K tilt, J centers.
+echo Click to focus. WASD moves. Left and right arrows turn.
+if /i not "%~1"=="vault" echo You can also drag with the left mouse button to turn.
 echo Space jumps. E operates controls and continues after each stage.
 echo F or left Ctrl fires. R restarts the stage. Escape closes the game.
 echo F2 toggles the hardware display. Page Up and Page Down change pages.

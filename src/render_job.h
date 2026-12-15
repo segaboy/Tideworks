@@ -17,6 +17,9 @@ typedef struct {
 #ifdef TIDEWORKS_GPU
     int view_x, view_y, view_z, view_yaw, monster_x, monster_y;
     uint32_t max_frame_us;
+#ifdef TIDEWORKS_CAMPAIGN
+    int view_pitch;
+#endif
 #endif
 } RenderJob;
 

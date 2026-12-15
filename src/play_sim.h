@@ -30,6 +30,7 @@ typedef struct PlayState {
     uint32_t load_us, transfers, first_ticks, pad_notice;
     int32_t pumps, pressure, steam, rotor;
     int32_t hunter_x, hunter_y, hunter_hp, hunter_flash;
+    int32_t pitch, hit_marker, guard_hp, guard_flash, alerted;
 #endif
 #endif
 } PlayState;
@@ -39,6 +40,7 @@ extern PlayState player;
 #define WORLD_OFFSET (player.stage * 0x80000u)
 #define GRID_OFFSET (WORLD_OFFSET + (player.stage==2 ? 0x3a000u : 0x38000u))
 #define STAGE_NUMBER (*(volatile uint32_t *)0x1013c)
+enum { VAULT = 3, GUARD_X = 12*256+128, GUARD_Y = 12*256+128, GUARD_Z = 204 };
 void relay_reset(PlayState *s);
 void relay_tick(PlayState *s, int tracking);
 int sentry_charge(int command);

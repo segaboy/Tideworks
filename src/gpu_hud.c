@@ -61,7 +61,7 @@ void gpu_init(void)
     }
 
 #ifdef TIDEWORKS_CAMPAIGN
-    if (player.stage) {
+    if (player.stage==1 || player.stage==2) {
         const uint32_t *tiles=(const uint32_t *)(0x30000+WORLD_OFFSET);
         for (int id=0;id<(player.stage==2 ? 5 : 4);id++) {
             /* Keep the pads to the right of the display. */
@@ -193,6 +193,16 @@ static void instruments(const PlayState *p)
     rect(194,220,3,7,target); rect(204,220,3,7,target);
     rect(197,223,7,6,target); rect(199,224,3,2,INK);
     text(213,215,"KILLS",PALE);
+#ifdef TIDEWORKS_CAMPAIGN
+    if (p->stage==VAULT) {
+        glyph(213,226,p->kills,0,CYAN);
+        text(227,226,"3",PALE);
+        rect(221,229,3,1,STEEL);
+        text(257,215,"PULSE",PALE);
+        for (int i=0;i<5;i++) rect(257+10*i,226,8,7,i<5-p->cooldown ? CYAN : RAIL);
+        return;
+    }
+#endif
     text(213,226,p->kills ? "1" : "0",p->kills ? CYAN : WHITE);
     rect(223,229,18,1,RAIL);
 
@@ -223,18 +233,36 @@ static void chart(const PlayState *p)
     const int x=263, y=9;
     rect(x-4,y-4,56,56,INK); rect(x-3,y-3,54,54,RAIL);
     rect(x-2,y-2,52,52,DECK);
-    for (int j=0;j<16;++j) {
-        int first=0;
-        for (int i=0;i<=16;++i) {
-            if (i<16 && play_tile(p,i,j)) continue;
-            if (i>first) rect(x+3*first,y+3*j,3*(i-first),3,STEEL);
-            first=i+1;
+    /* The grid only changes when the stage or the door changes. Cache
+     * at most eight solid runs per row, including on a checkerboard. */
+    static struct { unsigned at, size; } walls[16*8];
+    static int n, last;
+    int layout=1+p->door;
+#ifdef TIDEWORKS_CAMPAIGN
+    layout+=2*p->stage;
+#endif
+    if (layout!=last) {
+        last=layout; n=0;
+        for (int j=0;j<16;++j) {
+            int first=0;
+            for (int i=0;i<=16;++i) {
+                if (i<16 && play_tile(p,i,j)) continue;
+                if (i>first) {
+                    walls[n].at=xy(x+3*first,y+3*j);
+                    walls[n++].size=xy(3*(i-first),3);
+                }
+                first=i+1;
+            }
         }
+    }
+    for (int i=0;i<n;i++) {
+        GP0=0x60000000 | STEEL; GP0=walls[i].at; GP0=walls[i].size;
     }
     rect(x+22,y-3,5,1,CYAN); rect(x+23,y-4,3,1,CYAN);
     int show_exit=p->kills;
 #ifdef TIDEWORKS_CAMPAIGN
-    if (p->stage==2) {
+    if (p->stage==VAULT) show_exit=p->door;
+    else if (p->stage==2) {
         unsigned steam=p->steam>=45 ? RED : p->steam>=30 ? GOLD : STEEL;
         rect(x+24,y+16,21,1,steam);
         rect(x+24,y+28,21,1,steam);
@@ -258,7 +286,7 @@ static void chart(const PlayState *p)
 #endif
     if (
 #ifdef TIDEWORKS_CAMPAIGN
-        p->stage!=2 &&
+        p->stage!=2 && (p->stage!=VAULT || p->key) &&
 #endif
         (!p->key || !p->door || show_exit)) {
         int i=!p->key ? KEY_X>>8 : !p->door ? DOOR_X : EXIT_X;
@@ -357,10 +385,15 @@ static void score_card(const PlayState *p)
     glass(0,0,320,208,INK);
     rect(57,64,206,80,INK); rect(57,64,206,2,color);
     rect(59,68,202,23,DECK);
-    text(72,76,p->stage==2 ? "03  TURBINE" : p->stage ? "02  RELAY" : "01  THE SLUICE",PALE);
+    text(72,76,p->stage==VAULT ? "THE VAULT" : p->stage==2 ? "03  TURBINE" : p->stage ? "02  RELAY" : "01  THE SLUICE",PALE);
     text(186,76,p->won ? "CLEAR" : "SIGNAL LOST",color);
     if (p->won) {
-        if (p->stage==2) {
+        if (p->stage==VAULT) {
+            text(72,99,"DRONES DOWN",PALE);
+            glyph(146,99,p->kills,0,CYAN);
+            text(159,99,"OF 3",WHITE);
+            text(72,112,"ESC   CLOSE",GOLD);
+        } else if (p->stage==2) {
             text(72,99,p->first_ticks ? "ALL THREE STAGES CLEAR" : "TURBINE BACK ONLINE",WHITE);
             text(72,112,"E   NEW CAMPAIGN",GOLD);
         } else {
@@ -376,6 +409,29 @@ static void score_card(const PlayState *p)
 
 static void objective(const PlayState *p)
 {
+#ifdef TIDEWORKS_CAMPAIGN
+    if (p->stage==VAULT) {
+        glass(5,5,112,29,INK);
+        rect(5,5,2,29,GOLD);
+        text(12,9,"THE VAULT",CYAN);
+        text(12,22,!p->key ? "FIND THE KEY" : !p->door ? "E  OPEN GATE" : "E  USE EXIT",GOLD);
+        if (p->locked && !p->key) {
+            rect(104,130,112,17,INK);
+            text(110,135,"GOLD KEY REQUIRED",GOLD);
+        }
+        if (p->charge) {
+            rect(125,8,122,13,INK);
+            text(129,11,"SENTRY",RED);
+            rect(170,12,72,5,RAIL);
+            rect(170,12,(p->charge*409)>>8,5,p->charge>32 ? RED : GOLD);
+        }
+        if (p->hit_marker) {
+            for (int i=-1;i<=1;i+=2) for (int j=-1;j<=1;j+=2)
+                for (int k=7;k<=10;k++) rect(159+i*k,103+j*k,2,2,p->hit_marker>3 ? GOLD : RED);
+        }
+        return;
+    }
+#endif
     const char *task=!p->key ? "FIND THE KEY" : !p->door ? "E  OPEN GATE" :
                      !p->kills ? "F  FIRE PULSE" : p->x<12*256 ? "MOVE EAST" :
                      p->y<7*256 ? "TURN SOUTH" : p->y<10*256 ? "SPACE JUMP LEDGE" :
@@ -417,6 +473,9 @@ static void objective(const PlayState *p)
     }
 }
 
+#ifdef TIDEWORKS_CAMPAIGN
+#include "vault_emitter.h"
+#endif
 void gpu_hud(const PlayState *p)
 {
     page();
@@ -435,6 +494,9 @@ void gpu_hud(const PlayState *p)
 #endif
         return;
     }
+#ifdef TIDEWORKS_CAMPAIGN
+    if (p->stage==VAULT) vault_emitter(p);
+#endif
     objective(p);
     unsigned focus=p->flash ? GOLD : WHITE;
     for (int i=-1;i<=1;i+=2) {

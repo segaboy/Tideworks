@@ -34,7 +34,8 @@ def collect(build, destination):
     destination.mkdir(parents=True)
     files = ["boothush.exe", board, "tideworks.images.json", "dashboard.json",
              "Play-Tideworks.cmd", "Play-Sluice.cmd", "Play-Relay.cmd", "Play-Turbine.cmd",
-             "campaign.json", "walkthrough.json", "relay.json", "route.json", "turbine.json"]
+             "campaign.json", "walkthrough.json", "relay.json", "route.json", "turbine.json",
+             "Play-Vault.cmd", "vault.json"]
     for entry in images["images"]:
         name = entry["path"]
         if Path(name).name != name or sha256((build/name).read_bytes()).hexdigest() != entry["sha256"]:
