@@ -1,0 +1,40 @@
+TIDEWORKS   /   A BootHush proof of concept
+
+Extract the entire folder. Double-click Play-Tideworks.cmd to start
+the campaign, or use Play-Sluice.cmd, Play-Relay.cmd or Play-Turbine.cmd.
+Keep Play-*.cmd beside the executable, board definition and guest images.
+For Downloads or the desktop, copy a Start-*.cmd shortcut generated for
+this installation or make a Windows shortcut to the Play-*.cmd file.
+If you move the game folder, create new shortcuts.
+
+W A S D       Move and strafe
+Left / Right  Turn, or drag horizontally with the left mouse button
+Space         Jump while moving. Release before the next jump.
+E             Use a gate, pump or exit. Press again on a clear screen.
+F / Left Ctrl Fire. Hold to keep firing.
+R             Restart the current stage
+F2            Show or hide the hardware panel
+F11           Switch window size
+PgUp / PgDn   Change instrument pages when present
+Escape        Close
+
+THE SLUICE    Collect gold, open the gate, stop the Skimmer and turn
+              south. Jump the striped lip just after the two low steps.
+RELAY         Stop the sentry, touch both gold floor circuits, cross
+              on blue and use the exit. Red grates hurt.
+TURBINE       Use A, B and C in order. Face the sentry after A and
+              the hunter after C. Avoid red steam vents. Stand on the
+              pressure dial for two seconds. Head west to the exit.
+
+Cyan CPU lights count writes. Amber lights count changes in a watched
+result byte. Bank meters count addresses loaded or written since boot,
+including zero padding. R and W light separately for reads and writes.
+
+Sessions are capped at 30 minutes of guest time and one hour on the host.
+There is no save system. The game runs on a modeled motherboard, and
+actual play speed depends on host performance.
+
+Tideworks game source and credits are in Game-Source.zip. See COPYING.txt.
+This local build includes a separate BootHush executable. Keep the Moira
+and MAME i286 license files with it. The game source license covers the
+game only. The BootHush development build is for local use.
