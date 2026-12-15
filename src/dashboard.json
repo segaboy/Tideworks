@@ -1,0 +1,169 @@
+{
+  "3do.cpu_arm60": {
+    "system": "3DO",
+    "name": "ARM60",
+    "role": "Physics & HUD"
+  },
+  "snes.addon_st018": {
+    "system": "SNES",
+    "name": "ST018",
+    "role": "World projection"
+  },
+  "genesis.cpu_m68000": {
+    "system": "Genesis",
+    "name": "68000",
+    "role": "Music & mailboxes"
+  },
+  "genesis.cpu_z80a": {
+    "system": "Genesis",
+    "name": "Z80A",
+    "role": "FM & PSG"
+  },
+  "neogeo.cpu_z80a": {
+    "system": "Neo Geo",
+    "name": "Z80A",
+    "role": "YM2610"
+  },
+  "ngpc.cpu_z80a": {
+    "system": "NGP Color",
+    "name": "Z80A",
+    "role": "Stereo PSG"
+  },
+  "snes.cpu_spc700": {
+    "system": "SNES",
+    "name": "SPC700",
+    "role": "Lead & gate impact"
+  },
+  "saturn.cpu_m68ec000": {
+    "system": "Saturn",
+    "name": "68EC000",
+    "role": "SCSP voices"
+  },
+  "dreamcast.aica_arm7": {
+    "system": "Dreamcast",
+    "name": "ARM7",
+    "role": "AICA voices"
+  },
+  "sms.cpu_z80a": {
+    "system": "Master Sys.",
+    "name": "Z80A",
+    "role": "Relay circuits",
+    "monitor": "sms.ram_8k:0x81:1"
+  },
+  "atari5200.cpu_6502c": {
+    "system": "Atari 5200",
+    "name": "6502C",
+    "role": "Floor timer",
+    "monitor": "atari5200.ram_16k:0x81:1"
+  },
+  "gameboy.cpu_lr35902": {
+    "system": "Game Boy",
+    "name": "LR35902",
+    "role": "Sentry charge",
+    "monitor": "gameboy.wram_8k:0x81:1"
+  },
+  "nes.cpu_2a03": {
+    "system": "NES",
+    "name": "2A03",
+    "role": "Pump sequence",
+    "monitor": "nes.ram_2k:0x81:1"
+  },
+  "atari7800.cpu_6502c": {
+    "system": "Atari 7800",
+    "name": "6502C",
+    "role": "Pressure regulator",
+    "monitor": "atari7800.sram_4k:0x81:1"
+  },
+  "colecovision.cpu_z80a": {
+    "system": "ColecoVision",
+    "name": "Z80A",
+    "role": "Steam vents",
+    "monitor": "colecovision.ram_1k:0x81:1"
+  },
+  "gamegear.cpu_z80a": {
+    "system": "Game Gear",
+    "name": "Z80A",
+    "role": "Turbine rotor",
+    "monitor": "gamegear.ram_8k:0x81:1"
+  },
+  "3do.dram_2m": {
+    "system": "3DO",
+    "name": "DRAM"
+  },
+  "snes.st018_ram_16k": {
+    "system": "SNES",
+    "name": "ST018 RAM"
+  },
+  "genesis.boot_rom_128k": {
+    "system": "Genesis",
+    "name": "Boot ROM"
+  },
+  "genesis.work_ram_64k": {
+    "system": "Genesis",
+    "name": "Work RAM"
+  },
+  "genesis.z80_sram_8k": {
+    "system": "Genesis",
+    "name": "Z80 SRAM"
+  },
+  "neogeo.z80_ram_2k": {
+    "system": "Neo Geo",
+    "name": "Z80 RAM"
+  },
+  "ngpc.z80_ram_4k": {
+    "system": "NGP Color",
+    "name": "Z80 RAM"
+  },
+  "snes.aram_64k": {
+    "system": "SNES",
+    "name": "Audio RAM"
+  },
+  "saturn.sound_ram_512k": {
+    "system": "Saturn",
+    "name": "Sound RAM"
+  },
+  "dreamcast.audio_ram_2m": {
+    "system": "Dreamcast",
+    "name": "AICA RAM"
+  },
+  "dreamcast.main_ram_16m": {
+    "system": "Dreamcast",
+    "name": "Main RAM"
+  },
+  "sms.ram_8k": {
+    "system": "Master Sys.",
+    "name": "RAM"
+  },
+  "atari5200.ram_16k": {
+    "system": "Atari 5200",
+    "name": "RAM"
+  },
+  "gameboy.wram_8k": {
+    "system": "Game Boy",
+    "name": "Work RAM"
+  },
+  "nes.boot_rom_32k": {
+    "system": "NES",
+    "name": "Boot ROM"
+  },
+  "nes.ram_2k": {
+    "system": "NES",
+    "name": "RAM"
+  },
+  "atari7800.sram_4k": {
+    "system": "Atari 7800",
+    "name": "SRAM"
+  },
+  "colecovision.ram_1k": {
+    "system": "ColecoVision",
+    "name": "RAM"
+  },
+  "gamegear.ram_8k": {
+    "system": "Game Gear",
+    "name": "RAM"
+  },
+  "ps1.vram_1m": {
+    "system": "PlayStation",
+    "name": "GPU VRAM"
+  }
+}

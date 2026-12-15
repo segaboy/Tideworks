@@ -1,0 +1,13 @@
+/out/
+/build/
+__pycache__/
+*.py[cod]
+*.wad
+*.o
+*.bin
+*.rom
+*.arm
+*.exe
+*.bmp
+*.wav
+*.zip
