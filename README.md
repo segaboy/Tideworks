@@ -89,21 +89,41 @@ All 16 start at boot. Some wait until their stage. The GPU is a separate graphic
 
 ## Build from source
 
-**Dependency status.** This source release requires a separate BootHush development checkout with the v10 lock, generated JSON, board monitor and `--look-controls` for The Vault. The tested local BootHush revision is `92a0d14`. Its changes have not been pushed upstream. A stock public checkout may lack these features. This repository contains the game source and its editable assets. It does not bundle BootHush, firmware or commercial game data.
+BootHush Desktop discovers Tideworks through [game.json](game.json). This original game needs no external media. The current build produces a Windows play folder with a native runtime and guest images. Cartridge packaging and Linux gameplay remain unverified.
 
-Use 64-bit Windows, Python 3.11 or later, CMake 3.21 or later, Ninja and LLVM-MinGW with Clang, Clang++ and ld.lld on PATH. Start in the Tideworks checkout. Set `BOOTHUSH_ROOT` if the checkouts are not siblings. Set `BOOTHUSH_ARM_LLVM_BIN` if the cross compiler is elsewhere.
+[project.lock.json](project.lock.json) pins the tested [BootHush revision](https://github.com/segaboy/boothush/tree/a85c1858469b8ab95043ed1b6d7faf7745da7e95) and describes the fixed IDEA-0002 v10 board. The `boothush_inventory` and `boothush_contract` paths are relative to the **BootHush source checkout** specified by `BOOTHUSH_ROOT`. Check that the inventory's `lock_sha256` and the contract's `board_lock_sha256` both match the project pin. The recorded Windows executable digest identifies one tested build and can differ on rebuild.
+
+Use 64-bit Windows, Python 3.11 or later, CMake 3.21 or later, Ninja and LLVM-MinGW with Clang, Clang++ and ld.lld on PATH. Set `BOOTHUSH_ARM_LLVM_BIN` if the cross compiler is elsewhere. Start in the Tideworks checkout. Adjust the first path below if the checkouts are not siblings, for example after cloning into `Projects/`.
+
+To check project metadata with a discovery-enabled BootHush SDK, run the following. The older pinned engine predates this optional SDK command.
 
 ```powershell
 $env:BOOTHUSH_ROOT = (Resolve-Path ../boothush).Path
+python -B "$env:BOOTHUSH_ROOT/sdk/project.py" check .
+```
+
+For a fresh native build, point `BOOTHUSH_ROOT` at your selected source checkout. The example writes to a new folder under the workspace's `Builds/` directory.
+
+```powershell
+$out = Join-Path (Split-Path $env:BOOTHUSH_ROOT) "Builds/org.segaboy.tideworks/$(Get-Date -Format yyyyMMdd-HHmmss)"
 $bh = "$env:BOOTHUSH_ROOT/out/tide-v10"
 cmake -S $env:BOOTHUSH_ROOT -B $bh -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBOOTHUSH_GUEST_ONLY=ON -DBOOTHUSH_TEST_MUSIC_LOOP=ON
 cmake --build $bh -j 4
-python -B src/build_tideworks.py --campaign --package "$bh/boothush.exe" --out-dir out/Release
-python -B scripts/package_windows.py out/Release out/Tideworks-Windows
-python -B scripts/make_shortcuts.py out/Tideworks-Windows out/Shortcuts
+python -B src/build_tideworks.py --campaign --package "$bh/boothush.exe" --out-dir "$out/Release"
+python -B tests/test_art.py
+python -B tests/test_vault.py "$out/Release"
+python -B tests/test_campaign.py "$out/Release" "$out/campaign" --single
+Get-FileHash "$out/Release/tideworks.images.json" -Algorithm SHA256
 ```
 
-Use fresh output names. The second script collects only the runtime files, input replays, notices and matching game source for local use. The last command makes five shortcuts outside the portable ZIP, including **Start-Vault.cmd**. Run it again with the new installation path and a fresh output folder if you move the game. Pass `--check` to a shortcut to verify its path without opening a window.
+Once the headless tests pass, optionally collect the runtime files, input replays, notices and matching game source for local use.
+
+```powershell
+python -B scripts/package_windows.py "$out/Release" "$out/Tideworks-Windows"
+python -B scripts/make_shortcuts.py "$out/Tideworks-Windows" "$out/Shortcuts"
+```
+
+The last command makes five shortcuts outside the portable ZIP, including **Start-Vault.cmd**. Run it again with the new installation path and a fresh output folder if you move the game. Pass `--check` to a shortcut to verify its path without opening a window.
 
 The [artwork](art/README.md) includes two ClasSICK designs. No external WAD or private asset checkout is needed.
 
@@ -111,9 +131,9 @@ The [artwork](art/README.md) includes two ClasSICK designs. No external WAD or p
 
 ```powershell
 ctest --test-dir $bh -j 2 --output-on-failure
-python -B scripts/qualify.py out/Release $bh --sweep
-python -B tests/test_campaign.py out/Release out/demo --movie
-python -B scripts/film.py out/demo out/Tideworks.mp4
+python -B scripts/qualify.py "$out/Release" $bh --sweep
+python -B tests/test_campaign.py "$out/Release" "$out/demo" --movie
+python -B scripts/film.py "$out/demo" "$out/Tideworks.mp4"
 ```
 
 The first two commands run BootHush and game tests, including invisible Windows input tests. The last two record the 53-second walkthrough twice, compare the evidence, then use FFmpeg to assemble the game, dashboard and mix. Allow several gigabytes for capture. [Qualification notes](docs/qualification.md) cover timing, optional fixtures, output paths and limitations.

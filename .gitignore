@@ -1,5 +1,9 @@
 /out/
 /build/
+/Builds/
+/dist/
+*.bhc
+*.bhp
 __pycache__/
 *.py[cod]
 *.wad

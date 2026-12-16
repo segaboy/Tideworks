@@ -1,0 +1,17 @@
+{
+  "schema_version": "boothush.project-lock.v1",
+  "game_id": "org.segaboy.tideworks",
+  "minimum_boothush_revision": "a85c1858469b8ab95043ed1b6d7faf7745da7e95",
+  "boothush_revision": "a85c1858469b8ab95043ed1b6d7faf7745da7e95",
+  "board_id": "idea0002-full-v10",
+  "board_lock_sha256": "19e550bd61975f976b59750e822ac9e2ff08c5bf6cbe1c2a3c5fb5935698c129",
+  "guest_abi_version": 10,
+  "boothush_inventory": "boards/idea0002-full-v10.lock.json",
+  "boothush_contract": "boards/idea0002-full-v10.generated.json",
+  "tested_windows_x64": {
+    "boothush_exe_sha256": "ac19f1cde7bc0cef2ec736db2487d71b3099a8d653fe2ccc739662f2e8c24d5d",
+    "python": "3.12.14",
+    "clang": "23.1.1",
+    "ld.lld": "23.1.1"
+  }
+}
